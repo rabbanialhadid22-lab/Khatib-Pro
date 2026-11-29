@@ -204,9 +204,20 @@ dialog.sholat form{max-height:calc(100dvh - 12px)}
 .dt span{display:block;font-size:.8rem;font-weight:700;color:var(--gold-d)}
 .cb{min-width:0}
 .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}
-.cb h4{font-family:var(--serif);font-weight:600;font-size:1.12rem;line-height:1.3;margin:0 0 4px;overflow-wrap:anywhere}
-.cb h4.empty{color:var(--muted);font-weight:500;font-style:italic}
-.cb .m{margin:0;font-weight:600;overflow-wrap:anywhere}
+.cb h4{font-family:var(--serif);font-weight:600;font-size:1.3rem;line-height:1.25;margin:0 0 3px;overflow-wrap:anywhere;color:var(--em-900)}
+.cb h4.empty{color:var(--muted);font-weight:500;font-style:italic;font-size:1.05rem}
+.cb .j{margin:0 0 2px;font-size:.88rem;font-weight:500;color:var(--ink);overflow-wrap:anywhere}
+.cb .j.empty{color:var(--muted);font-style:italic}
+.mq+.mq{margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)}
+.mqn{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--gold-d);margin-bottom:2px}
+.f2box{border:1px dashed var(--gold);border-radius:12px;padding:12px;background:var(--gold-bg);display:grid;gap:12px;margin-top:4px}
+.f2box[hidden],.btn[hidden]{display:none}
+.f2box h3{margin:0;font-family:var(--serif);font-size:1rem;color:var(--em-900)}
+#btnTop{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));width:48px;height:48px;border-radius:50%;border:0;background:var(--em-900);color:var(--gold-l);box-shadow:0 6px 18px -4px rgba(6,56,44,.45);display:grid;place-items:center;cursor:pointer;opacity:0;transform:translateY(12px);pointer-events:none;transition:opacity .25s,transform .25s;z-index:50}
+#btnTop.show{opacity:1;transform:none;pointer-events:auto}
+#btnTop:hover{background:var(--em-800)}
+#btnTop:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#btnTop svg{width:22px;height:22px}
 .cb .a{margin:2px 0 0;color:var(--muted);font-size:.9rem;overflow-wrap:anywhere}
 .links{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:.88rem}
 .links a,.links span{color:var(--em-700);font-weight:600;text-decoration:none;display:inline-flex;align-items:center;gap:5px;overflow-wrap:anywhere}
@@ -377,6 +388,16 @@ footer{padding:0 0 40px;text-align:center;color:var(--muted);font-size:.8rem}
       <label class="f">Judul khutbah<input id="eJudul" autocomplete="off" placeholder="Contoh: Menjaga amanah di tengah kesibukan"></label>
       <label class="f">Kontak takmir / pengurus<input id="eKontak" autocomplete="off" placeholder="Nama dan nomor, contoh: Pak Hasan 0812 3456 7890"></label>
       <label class="f">Tautan Google Maps<small>Buka masjid di Google Maps, pilih Bagikan, lalu tempel tautannya di sini.</small><input id="eMaps" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/..."></label>
+      <button class="btn" type="button" id="e2Toggle" aria-expanded="false" aria-controls="e2Box">+ Tambah masjid kedua (opsional)</button>
+      <div class="f2box" id="e2Box" hidden>
+        <h3>Masjid kedua</h3>
+        <label class="f">Nama masjid<input id="eMasjid2" autocomplete="off" placeholder="Contoh: Masjid An-Nur"></label>
+        <label class="f">Alamat masjid<textarea id="eAlamat2" placeholder="Jalan, kelurahan, kota"></textarea></label>
+        <label class="f">Judul khutbah<input id="eJudul2" autocomplete="off" placeholder="Kosongkan jika sama dengan masjid pertama"></label>
+        <label class="f">Kontak takmir / pengurus<input id="eKontak2" autocomplete="off" placeholder="Nama dan nomor"></label>
+        <label class="f">Tautan Google Maps<input id="eMaps2" type="url" inputmode="url" placeholder="https://maps.app.goo.gl/..."></label>
+        <button class="btn ghost" type="button" id="e2Remove">Hapus masjid kedua</button>
+      </div>
     </div>
     <div class="df">
       <button class="btn ghost" type="button" id="eClear">Kosongkan</button>
@@ -510,6 +531,7 @@ footer{padding:0 0 40px;text-align:center;color:var(--muted);font-size:.8rem}
 <datalist id="dlMasjid"></datalist>
 <datalist id="dlCity"></datalist>
 
+<button type="button" id="btnTop" aria-label="Kembali ke atas" title="Kembali ke atas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -555,7 +577,9 @@ var notified=lsGet(NKEY,{});
 var view={year:NOW_YEAR,month:'all',status:'all',q:''};
 
 function item(f){return data[f.key]||{}}
-function filled(it){return !!(it.masjid||it.alamat||it.judul)}
+var F2=['masjid2','alamat2','judul2','kontak2','maps2'];
+function has2(it){return !!(it.masjid2||it.alamat2||it.judul2)}
+function filled(it){return !!(it.masjid||it.alamat||it.judul||has2(it))}
 function stOf(it){
   if(it.status==='done')return 'done';
   if(it.status==='cancel')return 'cancel';
@@ -620,8 +644,10 @@ function renderNext(){
   var f=upcomingFriday();
   var it=item(f),n=diffDays(f),s=stOf(it),hj=hijri(f.utc);
   var alert=(n<=7&&(s==='planned'||s==='empty'));
-  var title=it.judul||(it.masjid?it.masjid:'Jadwal belum diisi');
-  var line=it.judul&&it.masjid?it.masjid:(it.alamat||'Ketuk Isi jadwal untuk melengkapi.');
+  var title=it.masjid||it.judul||it.masjid2||'Jadwal belum diisi';
+  var line=it.masjid?(it.judul||it.alamat||''):(it.judul?'':(it.alamat||''));
+  if(it.masjid2&&it.masjid)line=(line?line+' · ':'')+'+ '+it.masjid2;
+  if(!filled(it))line='Ketuk Isi jadwal untuk melengkapi.';
   var pill=alert?'<span class="pill gold">'+rel(n)+'</span>':'<span class="pill mute">'+rel(n)+'</span>';
   el.innerHTML='<div class="nextcard'+(alert?' alert':'')+'">'+
    '<div class="nd"><small>'+BLN[f.month]+'</small><b>'+f.day+'</b></div>'+
@@ -669,26 +695,35 @@ function visible(){
     if(view.month!=='all'&&f.month!==view.month)return false;
     var it=item(f);
     if(view.status!=='all'&&stOf(it)!==view.status)return false;
-    if(q){var hay=((it.masjid||'')+' '+(it.judul||'')+' '+(it.alamat||'')).toLowerCase();if(hay.indexOf(q)<0)return false}
+    if(q){var hay=[it.masjid,it.judul,it.alamat,it.masjid2,it.judul2,it.alamat2].join(' ').toLowerCase();if(hay.indexOf(q)<0)return false}
     return true;
   });
 }
 function phoneOf(s){var m=String(s||'').match(/\+?\d[\d\s\-().]{7,}\d/);return m?m[0].replace(/[^\d+]/g,''):''}
 function safeUrl(u){u=String(u||'').trim();if(!u)return '';if(!/^https?:\/\//i.test(u))u='https://'+u;try{var x=new URL(u);return (x.protocol==='http:'||x.protocol==='https:')?x.href:''}catch(e){return ''}}
 
+function mosqueBlock(m,a,j,k,mp,label,second){
+  var h='<div class="mq">';
+  if(label)h+='<span class="mqn">'+label+'</span>';
+  if(m)h+='<h4>'+esc(m)+'</h4>';
+  else h+='<h4 class="empty">'+(second?'Nama masjid belum diisi':'Nama masjid belum diisi')+'</h4>';
+  if(j)h+='<p class="j">'+esc(j)+'</p>';
+  else if(!second)h+='<p class="j empty">Judul khutbah belum diisi</p>';
+  if(a)h+='<p class="a">'+esc(a)+'</p>';
+  var links='',mu=safeUrl(mp),ph=phoneOf(k);
+  if(mu)links+='<a href="'+esc(mu)+'" target="_blank" rel="noopener">'+IC.pin+'Buka peta</a>';
+  if(k){links+= ph?'<a href="tel:'+esc(ph)+'">'+IC.phone+esc(k)+'</a>':'<span>'+IC.phone+esc(k)+'</span>'}
+  if(links)h+='<div class="links">'+links+'</div>';
+  return h+'</div>';
+}
 function card(f){
   var it=item(f),s=stOf(it),n=diffDays(f);
   var past=n<0;
   var h='<article class="card s-'+s+(past?' past':'')+'" id="c-'+f.key+'">';
   h+='<div class="dt"><small>Jum</small><b>'+f.day+'</b><span>'+BLN[f.month]+'</span></div><div class="cb">';
   h+='<div class="tags">'+badge(s)+(s==='planned'||s==='empty'?'<span class="pill '+((n>=0&&n<=7)?'ink':'mute')+'">'+rel(n)+'</span>':'')+(hijri(f.utc)?'<span class="hj">'+hijri(f.utc).text+'</span>':'')+'</div>';
-  h+= it.judul?'<h4>'+esc(it.judul)+'</h4>':'<h4 class="empty">Judul khutbah belum diisi</h4>';
-  if(it.masjid)h+='<p class="m">'+esc(it.masjid)+'</p>';
-  if(it.alamat)h+='<p class="a">'+esc(it.alamat)+'</p>';
-  var links='',mu=safeUrl(it.maps),ph=phoneOf(it.kontak);
-  if(mu)links+='<a href="'+esc(mu)+'" target="_blank" rel="noopener">'+IC.pin+'Buka peta</a>';
-  if(it.kontak){links+= ph?'<a href="tel:'+esc(ph)+'">'+IC.phone+esc(it.kontak)+'</a>':'<span>'+IC.phone+esc(it.kontak)+'</span>'}
-  if(links)h+='<div class="links">'+links+'</div>';
+  h+=mosqueBlock(it.masjid,it.alamat,it.judul,it.kontak,it.maps,has2(it)?'Masjid 1':'',false);
+  if(has2(it))h+=mosqueBlock(it.masjid2,it.alamat2,it.judul2,it.kontak2,it.maps2,'Masjid 2',true);
   if(s==='cancel'){h+='<div class="reason"><b>'+esc(it.alasan||'Tidak terlaksana')+'</b>'+(it.catatan?esc(it.catatan):'')+'</div>'}
   h+='</div><div class="acts">';
   h+='<button class="btn" type="button" data-act="edit" data-k="'+f.key+'">'+IC.edit+(filled(it)?'Ubah':'Isi jadwal')+'</button>';
@@ -714,12 +749,18 @@ function renderAll(){renderToday();renderYear();renderNext();renderRekap();rende
 /* ---- Dialog helpers ---- */
 function closeBtn(btn,dlg){$(btn).addEventListener('click',function(){$(dlg).close()})}
 var editKey=null;
+function show2(on){$('e2Box').hidden=!on;$('e2Toggle').hidden=on;$('e2Toggle').setAttribute('aria-expanded',String(on))}
+$('e2Toggle').addEventListener('click',function(){show2(true);$('eMasjid2').focus()});
+$('e2Remove').addEventListener('click',function(){F2.forEach(function(x){var e=$('e'+x.charAt(0).toUpperCase()+x.slice(1));if(e)e.value=''});show2(false)});
 function openEdit(k){
   editKey=k;var f=fromKey(k),it=item(f);
   $('eTitle').textContent=filled(it)?'Ubah jadwal':'Isi jadwal';
   $('eSub').textContent=longDate(f);
   $('eMasjid').value=it.masjid||'';$('eAlamat').value=it.alamat||'';$('eJudul').value=it.judul||'';
   $('eKontak').value=it.kontak||'';$('eMaps').value=it.maps||'';
+  $('eMasjid2').value=it.masjid2||'';$('eAlamat2').value=it.alamat2||'';$('eJudul2').value=it.judul2||'';
+  $('eKontak2').value=it.kontak2||'';$('eMaps2').value=it.maps2||'';
+  show2(F2.some(function(x){return it[x]}));
   $('dEdit').showModal();
 }
 $('fEdit').addEventListener('submit',function(){
@@ -727,6 +768,9 @@ $('fEdit').addEventListener('submit',function(){
   var it=data[editKey]||{};
   it.masjid=$('eMasjid').value.trim();it.alamat=$('eAlamat').value.trim();it.judul=$('eJudul').value.trim();
   it.kontak=$('eKontak').value.trim();it.maps=$('eMaps').value.trim();
+  var on2=!$('e2Box').hidden;
+  it.masjid2=on2?$('eMasjid2').value.trim():'';it.alamat2=on2?$('eAlamat2').value.trim():'';it.judul2=on2?$('eJudul2').value.trim():'';
+  it.kontak2=on2?$('eKontak2').value.trim():'';it.maps2=on2?$('eMaps2').value.trim():'';
   data[editKey]=it;persist();renderAll();toast('Jadwal disimpan');
 });
 $('eClear').addEventListener('click',function(){
@@ -764,6 +808,18 @@ document.addEventListener('click',function(e){
 $('fStatus').addEventListener('change',function(){view.status=this.value;renderList()});
 $('fQuery').addEventListener('input',function(){view.q=this.value;renderList()});
 
+/* ---- Tombol kembali ke atas ---- */
+(function(){
+  var b=$('btnTop'),on=false,tick=false;
+  function upd(){tick=false;var s=(window.pageYOffset||document.documentElement.scrollTop||0)>500;if(s!==on){on=s;b.classList.toggle('show',on);b.tabIndex=on?0:-1;b.setAttribute('aria-hidden',String(!on))}}
+  window.addEventListener('scroll',function(){if(!tick){tick=true;requestAnimationFrame(upd)}},{passive:true});
+  b.addEventListener('click',function(){
+    var rm=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    window.scrollTo({top:0,behavior:rm?'auto':'smooth'});
+  });
+  upd();
+})();
+
 /* ---- Pengaturan ---- */
 function notifState(){
   var el=$('sNotifState');
@@ -782,7 +838,7 @@ $('sTest').addEventListener('click',function(){
   if(!('Notification' in window)){toast('Browser ini tidak mendukung notifikasi');return}
   function fire(){
     var f=upcomingFriday(),it=item(f);
-    var body=filled(it)?[it.masjid,it.judul].filter(Boolean).join(' — '):'Jadwal belum diisi. Ketuk untuk melengkapi.';
+    var body=filled(it)?[[it.masjid,it.masjid2].filter(Boolean).join(' & ')||'',it.judul].filter(Boolean).join(' — '):'Jadwal belum diisi. Ketuk untuk melengkapi.';
     showNotif('Percobaan · '+longDate(f),body,'tes-'+Date.now());
     toast('Notifikasi percobaan dikirim. Lihat di bilah notifikasi HP.');
   }
@@ -821,11 +877,14 @@ $('sIcs').addEventListener('click',function(){
     var f=fromKey(k),it=item(f);if(!filled(it)||it.status==='cancel')return;
     cnt++;
     var ds=f.key.replace(/-/g,''),nx=new Date(f.utc+DAY),de=nx.getUTCFullYear()+pad(nx.getUTCMonth()+1)+pad(nx.getUTCDate());
-    var sum='Khutbah Jumat'+(it.masjid?' - '+it.masjid:'');
-    var desc=[it.judul?'Judul: '+it.judul:'',it.alamat?'Alamat: '+it.alamat:'',it.kontak?'Kontak: '+it.kontak:'',safeUrl(it.maps)?'Peta: '+safeUrl(it.maps):''].filter(Boolean).join('\n');
+    var ms=[it.masjid,it.masjid2].filter(Boolean).join(' & ');
+    var sum='Khutbah Jumat'+(ms?' - '+ms:'');
+    var desc=[it.judul?'Judul: '+it.judul:'',it.alamat?'Alamat: '+it.alamat:'',it.kontak?'Kontak: '+it.kontak:'',safeUrl(it.maps)?'Peta: '+safeUrl(it.maps):''];
+    if(has2(it))desc=desc.concat(['','Masjid kedua: '+(it.masjid2||'-'),it.judul2?'Judul: '+it.judul2:'',it.alamat2?'Alamat: '+it.alamat2:'',it.kontak2?'Kontak: '+it.kontak2:'',safeUrl(it.maps2)?'Peta: '+safeUrl(it.maps2):'']);
+    desc=desc.filter(function(x,i){return x||x===''&&i>0}).join('\n');
     L.push('BEGIN:VEVENT','UID:khutbah-'+ds+'@mimbar','DTSTAMP:'+stamp,'DTSTART;VALUE=DATE:'+ds,'DTEND;VALUE=DATE:'+de,'SUMMARY:'+icsEsc(sum));
     if(desc)L.push('DESCRIPTION:'+icsEsc(desc));
-    if(it.alamat)L.push('LOCATION:'+icsEsc(it.alamat));
+    if(it.alamat||it.alamat2)L.push('LOCATION:'+icsEsc([it.alamat,it.alamat2].filter(Boolean).join(' / ')));
     [[7,'1 minggu lagi'],[1,'Besok']].forEach(function(a){
       L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsEsc(a[1]+': '+sum),'TRIGGER:-PT'+(a[0]*1440-mins)+'M','END:VALARM');
     });
@@ -861,7 +920,7 @@ function checkReminders(manual){
     var key=f.key+'|'+n;if(notified[key])return;
     notified[key]=1;sent++;
     var head=(n===7?'1 minggu lagi':'Besok')+' · '+longDate(f);
-    var body=filled(it)?[it.masjid,it.judul].filter(Boolean).join(' — '):'Jadwal belum diisi. Ketuk untuk melengkapi.';
+    var body=filled(it)?[[it.masjid,it.masjid2].filter(Boolean).join(' & ')||'',it.judul].filter(Boolean).join(' — '):'Jadwal belum diisi. Ketuk untuk melengkapi.';
     showNotif(head,body,key);
   });
   if(sent)lsSet(NKEY,notified);
@@ -960,7 +1019,7 @@ function knownMosques(){
     var k=n.toLowerCase();if(!m[k])m[k]={nama:n,alamat:'',kontak:'',maps:''};
     if(al&&!m[k].alamat)m[k].alamat=al;if(ko&&!m[k].kontak)m[k].kontak=ko;if(mp&&!m[k].maps)m[k].maps=mp;
   }
-  Object.keys(data).forEach(function(k){var it=data[k];if(it)add(it.masjid,it.alamat,it.kontak,it.maps)});
+  Object.keys(data).forEach(function(k){var it=data[k];if(it){add(it.masjid,it.alamat,it.kontak,it.maps);add(it.masjid2,it.alamat2,it.kontak2,it.maps2)}});
   document.querySelectorAll('#bRows .brow').forEach(function(r){var v=rowVals(r);add(v.masjid,v.alamat,v.kontak,v.maps)});
   return m;
 }
@@ -1065,7 +1124,7 @@ $('fBulk').addEventListener('submit',function(){
     FIELDS.forEach(function(x){if((old[x]||'')!==v[x])diff=true});
     if(!diff)return;
     var it=old;FIELDS.forEach(function(x){it[x]=v[x]});
-    var any=FIELDS.some(function(x){return it[x]});
+    var any=FIELDS.concat(F2).some(function(x){return it[x]});
     if(!any&&!it.status)delete data[k];else data[k]=it;
     changed++;
   });
